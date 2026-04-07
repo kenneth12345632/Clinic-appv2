@@ -38,26 +38,29 @@ class PatientController extends Controller
     }
 
     // --- 3. STORE NEW PATIENT ---
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'first_name'  => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'last_name'   => 'required|string|max:255',
-            'birthday'    => 'required|date',
-            'gender'      => 'required|string',
-            'service'     => 'required|string',
-            'address'     => 'required|string',
-        ]);
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'first_name'  => 'required|string|max:255',
+        'middle_name' => 'nullable|string|max:255',
+        'last_name'   => 'required|string|max:255',
+        'birthday'    => 'required|date',
+        'gender'      => 'required|string',
+        'service'     => 'required|string',
+        'address'     => 'required|string',
+    ]);
 
-        // Generate unique Patient ID
-        $validated['patient_id'] = 'PAT-' . strtoupper(substr(uniqid(), -5));
+    // Generate unique ID string (matches your new VARCHAR column)
+    $validated['patient_id'] = 'PAT-' . strtoupper(substr(uniqid(), -5));
 
-        Patient::create($validated);
+    // Calculate age automatically using Carbon
+    $validated['age'] = \Carbon\Carbon::parse($request->birthday)->age;
 
-        return redirect()->route('patients.index')->with('success', 'Patient added successfully!');
-    }
+    // This will now succeed without the "Incorrect integer value" error
+    Patient::create($validated);
 
+    return redirect()->route('patients.index')->with('success', 'Patient added successfully!');
+}
     // --- 4. SERVICES DASHBOARD ---
     public function indexServices()
     {
@@ -101,18 +104,17 @@ class PatientController extends Controller
         return view('services', compact('services', 'currentDay'));
     }
 
-    // --- 5. SHOW SERVICE DETAILS (FIX FOR YOUR ERROR) ---
-   public function showServiceDetails($serviceName)
-{
-    // Fetch the data
-    $patients = Patient::where('service', $serviceName)->get();
+    // --- 5. SHOW SERVICE DETAILS ---
+    public function showServiceDetails($serviceName)
+    {
+        $patients = Patient::where('service', $serviceName)->get();
 
-    // Pass the data to the view
-    return view('services.details', [
-        'serviceName' => $serviceName,
-        'patients'    => $patients // This name must match your @foreach in the view
-    ]);
-}
+        return view('services.details', [
+            'serviceName' => $serviceName,
+            'patients'    => $patients 
+        ]);
+    }
+
     // --- 6. CALENDAR & APPOINTMENTS ---
     public function calendar()
     {
@@ -139,22 +141,25 @@ class PatientController extends Controller
     }
 
     // --- 8. UPDATE EXISTING PATIENT ---
-    public function update(Request $request, Patient $patient)
-    {
-        $validated = $request->validate([
-            'first_name'  => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'last_name'   => 'required|string|max:255',
-            'birthday'    => 'required|date',
-            'gender'      => 'required|string',
-            'service'     => 'required|string',
-            'address'     => 'required|string',
-        ]);
+public function update(Request $request, Patient $patient)
+{
+    $validated = $request->validate([
+        'first_name'  => 'required|string|max:255',
+        'middle_name' => 'nullable|string|max:255',
+        'last_name'   => 'required|string|max:255',
+        'birthday'    => 'required|date',
+        'gender'      => 'required|string',
+        'service'     => 'required|string',
+        'address'     => 'required|string',
+    ]);
 
-        $patient->update($validated);
+    // Recalculate age in case the birthday was edited
+    $validated['age'] = \Carbon\Carbon::parse($request->birthday)->age;
 
-        return redirect()->route('patients.index')->with('success', 'Patient record updated!');
-    }
+    $patient->update($validated);
+
+    return redirect()->route('patients.index')->with('success', 'Patient record updated!');
+}
 
     // --- 9. SHOW SINGLE PATIENT ---
     public function show(Patient $patient)

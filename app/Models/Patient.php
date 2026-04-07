@@ -6,15 +6,20 @@ use Illuminate\Database\Eloquent\Model;
 
 class Patient extends Model
 {
-     protected $primaryKey = 'patient_id'; // change this to your actual column name
-    // These MUST match the 'name' attributes in your HTML form exactly
+    // Tell Laravel the Primary Key is 'patient_id' and it's a string
+    protected $primaryKey = 'patient_id'; 
+    public $incrementing = false; 
+    protected $keyType = 'string';
+
     protected $fillable = [
-    'first_name',
-    'middle_name',
-    'last_name',
-    'birthday',
-    'gender',
-    'service',
-    'address'
-];
+        'patient_id', 
+        'first_name', 
+        'middle_name', 
+        'last_name', 
+        'birthday', 
+        'age', 
+        'gender', 
+        'service', 
+        'address'
+    ];
 }

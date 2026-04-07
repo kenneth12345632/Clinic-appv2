@@ -11,16 +11,23 @@ return new class extends Migration
      */
 public function up(): void
 {
-    Schema::table('appointments', function (Blueprint $table) {
-        // This makes the column optional at the database level
-        $table->foreignId('patient_id')->nullable()->change();
-    });
-}
+    Schema::create('appointments', function (Blueprint $table) {
+        $table->id();
+        
+        // Must be string(20) to match the Patients table
+        $table->string('patient_id', 20)->nullable(); 
+        
+        $table->foreign('patient_id')
+              ->references('patient_id')
+              ->on('patients')
+              ->onDelete('cascade')
+              ->onUpdate('cascade');
 
-public function down(): void
-{
-    Schema::table('appointments', function (Blueprint $table) {
-        $table->foreignId('patient_id')->nullable(false)->change();
+        $table->date('appointment_date');
+        $table->time('appointment_time');
+        $table->string('service_type'); 
+        $table->enum('status', ['pending', 'confirmed', 'cancelled'])->default('pending');
+        $table->timestamps();
     });
 }
 

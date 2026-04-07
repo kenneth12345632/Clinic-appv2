@@ -3,13 +3,19 @@
 @section('content')
 <div class="p-8 bg-slate-50 min-h-screen" x-data="bmiApp()">
     {{-- Header Section --}}
-    <div class="mb-10">
-        <h1 class="text-3xl font-black text-slate-800 tracking-tight">BMI Calculator</h1>
-        <p class="text-slate-500 font-medium">Calculate and track Body Mass Index for patients</p>
+    <div class="mb-10 flex justify-between items-end">
+        <div>
+            <h1 class="text-3xl font-black text-slate-800 tracking-tight">BMI Calculator</h1>
+            <p class="text-slate-500 font-medium">Calculate and track Body Mass Index for patients</p>
+        </div>
+        <button @click="resetForm()" class="text-slate-400 hover:text-red-500 font-bold text-xs uppercase tracking-widest transition-colors">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Reset Form
+        </button>
     </div>
 
     {{-- Stats Cards Row --}}
     <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        {{-- Total Calculations --}}
         <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex justify-between items-center">
             <div>
                 <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">Total Calcs</p>
@@ -19,6 +25,7 @@
                 <i class="fa-solid fa-calculator text-lg"></i>
             </div>
         </div>
+        {{-- Normal Count --}}
         <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex justify-between items-center">
             <div>
                 <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">Normal</p>
@@ -28,6 +35,7 @@
                 <i class="fa-solid fa-heart-pulse text-lg"></i>
             </div>
         </div>
+        {{-- High Risk Count --}}
         <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex justify-between items-center">
             <div>
                 <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">High Risk</p>
@@ -37,6 +45,7 @@
                 <i class="fa-solid fa-triangle-exclamation text-lg"></i>
             </div>
         </div>
+        {{-- History Count --}}
         <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex justify-between items-center">
             <div>
                 <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">History</p>
@@ -81,17 +90,19 @@
                         </div>
                         <div>
                             <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 ml-1" x-text="unit === 'metric' ? 'Weight (kg)' : 'Weight (lbs)'"></label>
-                            <input type="number" x-model="weight" class="w-full bg-slate-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-blue-500 font-bold" placeholder="0.0">
+                            <input type="number" step="0.1" x-model="weight" class="w-full bg-slate-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-blue-500 font-bold" placeholder="0.0">
                         </div>
                         <div>
                             <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 ml-1" x-text="unit === 'metric' ? 'Height (cm)' : 'Height (inches)'"></label>
-                            <input type="number" x-model="height" class="w-full bg-slate-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-blue-500 font-bold" placeholder="0.0">
+                            <input type="number" step="0.1" x-model="height" class="w-full bg-slate-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-blue-500 font-bold" placeholder="0.0">
                         </div>
                     </div>
                 </div>
 
-                <button @click="calculateBMI()" class="w-full bg-blue-600 text-white py-5 rounded-[1.5rem] font-black text-xs uppercase tracking-[0.2em] hover:bg-blue-700 transition shadow-lg shadow-blue-100 flex items-center justify-center gap-3">
-                    <i class="fa-solid fa-calculator"></i> Calculate & Save BMI
+                <button @click="calculateBMI()" :disabled="isLoading" class="w-full bg-blue-600 text-white py-5 rounded-[1.5rem] font-black text-xs uppercase tracking-[0.2em] hover:bg-blue-700 transition shadow-lg shadow-blue-100 flex items-center justify-center gap-3 disabled:opacity-50">
+                    <i x-show="!isLoading" class="fa-solid fa-calculator"></i>
+                    <i x-show="isLoading" class="fa-solid fa-circle-notch animate-spin"></i>
+                    <span x-text="isLoading ? 'Saving...' : 'Calculate & Save BMI'"></span>
                 </button>
             </div>
 
@@ -119,7 +130,7 @@
                             <i class="fa-solid fa-check-circle text-lg"></i>
                         </div>
                         <div>
-                            <p class="text-slate-800 font-black text-xs uppercase mb-1">Status: Saved to Records</p>
+                            <p class="text-slate-800 font-black text-xs uppercase mb-1">Status: Calculation Complete</p>
                             <p class="text-slate-500 font-medium leading-relaxed text-sm" x-text="advice"></p>
                         </div>
                     </div>
@@ -169,7 +180,7 @@
     <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 mt-12 overflow-hidden">
         <div class="p-8 border-b border-slate-50 flex justify-between items-center">
             <h2 class="text-xl font-black text-slate-800 uppercase tracking-tight">Recent Records</h2>
-            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Updated {{ now()->format('h:i A') }}</span>
+            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Live Updates</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -186,7 +197,7 @@
                     @forelse($calculations as $calc)
                     <tr class="hover:bg-slate-50/50 transition-colors">
                         <td class="px-8 py-5 font-black text-blue-600 text-xs uppercase tracking-tighter">
-                            {{ $calc->patient_id }}
+                            {{ $calc->patient_id ?? 'N/A' }}
                         </td>
                         <td class="px-4 py-5 font-bold text-slate-800 text-sm">
                             {{ $calc->patient_name }}
@@ -201,8 +212,8 @@
                         </td>
                         <td class="px-8 py-5 text-right">
                             <span class="px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest
-                                {{ str_contains($calc->category, 'Normal') ? 'bg-green-50 text-green-500' : 
-                                   (str_contains($calc->category, 'Underweight') ? 'bg-blue-50 text-blue-500' : 'bg-orange-50 text-orange-500') }}">
+                                {{ str_contains(strtolower($calc->category), 'normal') ? 'bg-green-50 text-green-500' : 
+                                (str_contains(strtolower($calc->category), 'underweight') ? 'bg-blue-50 text-blue-500' : 'bg-orange-50 text-orange-500') }}">
                                 {{ $calc->category }}
                             </span>
                         </td>
@@ -232,22 +243,32 @@ function bmiApp() {
         categoryClass: '',
         advice: '',
         gaugePosition: 0,
+        isLoading: false,
+
+        resetForm() {
+            this.patientName = '';
+            this.age = '';
+            this.weight = '';
+            this.height = '';
+            this.result = null;
+        },
 
         calculateBMI() {
             let w = parseFloat(this.weight);
             let h = parseFloat(this.height);
             
             if (!w || !h || !this.patientName) {
-                alert("Please enter patient name, height, and weight.");
+                alert("Please complete the form before calculating.");
                 return;
             }
 
             let finalWeight = w;
             let finalHeight = h;
 
+            // Imperial conversion logic
             if (this.unit === "imperial") {
                 finalWeight = w * 0.453592; // lbs to kg
-                finalHeight = h * 2.54;     // inches to cm
+                finalHeight = h * 2.54;      // inches to cm
             }
 
             const bmi = finalWeight / Math.pow(finalHeight / 100, 2);
@@ -258,28 +279,30 @@ function bmiApp() {
         },
 
         updateUI() {
+            // Gauge logic: 10 to 40 range (10 = 0%, 40 = 100%)
             this.gaugePosition = Math.min(Math.max(((this.result - 10) / 30) * 100, 5), 95);
 
             if (this.result < 18.5) {
                 this.category = 'Underweight';
                 this.categoryClass = 'bg-blue-50 text-blue-500 border border-blue-100';
-                this.advice = 'Consider reviewing dietary intake.';
+                this.advice = 'Review nutritional intake and consult a specialist.';
             } else if (this.result < 25) {
                 this.category = 'Normal weight';
                 this.categoryClass = 'bg-green-50 text-green-500 border border-green-100';
-                this.advice = 'Healthy weight range. Keep it up!';
+                this.advice = 'Maintain current lifestyle and healthy diet.';
             } else if (this.result < 30) {
                 this.category = 'Overweight';
                 this.categoryClass = 'bg-orange-50 text-orange-500 border border-orange-100';
-                this.advice = 'Consider increasing physical activity.';
+                this.advice = 'Consider regular exercise and monitoring calories.';
             } else {
                 this.category = 'Obese';
                 this.categoryClass = 'bg-red-50 text-red-500 border border-red-100';
-                this.advice = 'Consult with a healthcare professional.';
+                this.advice = 'High risk detected. Immediate medical consultation recommended.';
             }
         },
 
         saveToDatabase() {
+            this.isLoading = true;
             fetch("{{ route('bmi.store') }}", {
                 method: "POST",
                 headers: {
@@ -293,17 +316,21 @@ function bmiApp() {
                     weight: this.weight,
                     height: this.height,
                     bmi: this.result,
-                    category: this.category
+                    category: this.category,
+                    unit: this.unit
                 })
             })
             .then(response => response.json())
             .then(data => {
                 if(data.success) {
-                    // Small delay to let the user see the result before refresh
-                    setTimeout(() => { window.location.reload(); }, 1500);
+                    // Short delay to let the animation play out before reloading
+                    setTimeout(() => { window.location.reload(); }, 1200);
                 }
             })
-            .catch(error => console.error('Error:', error));
+            .catch(error => {
+                console.error('Error:', error);
+                this.isLoading = false;
+            });
         }
     }
 }

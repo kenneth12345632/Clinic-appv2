@@ -73,6 +73,9 @@
                 @csrf
                 <div id="methodContainer"></div> 
                 
+                {{-- NEW: HIDDEN INPUT FOR AGE --}}
+                <input type="hidden" name="age" id="hidden_age_input" value="0">
+
                 <div class="grid grid-cols-12 gap-4">
                     <div class="col-span-12 md:col-span-4">
                         <label class="block text-xs font-bold text-gray-500 uppercase mb-2">First Name</label>
@@ -148,6 +151,7 @@
     function calculateAge(birthDate) {
         if (!birthDate) {
             document.getElementById('display_age').innerText = "0";
+            document.getElementById('hidden_age_input').value = "0"; // Reset hidden input
             return;
         }
         const today = new Date();
@@ -157,7 +161,12 @@
         if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
             age--;
         }
-        document.getElementById('display_age').innerText = age < 0 ? 0 : age;
+        
+        const finalAge = age < 0 ? 0 : age;
+        
+        // Update both UI and Hidden Input
+        document.getElementById('display_age').innerText = finalAge;
+        document.getElementById('hidden_age_input').value = finalAge;
     }
 
     function openAddModal() {
@@ -167,6 +176,7 @@
         document.getElementById('methodContainer').innerHTML = ""; 
         form.reset();
         document.getElementById('display_age').innerText = "0";
+        document.getElementById('hidden_age_input').value = "0"; // Reset hidden input
         toggleModal('patientModal');
     }
 
@@ -174,7 +184,7 @@
         const patient = JSON.parse(button.getAttribute('data-patient'));
 
         document.getElementById('modalTitle').innerText = "Edit Patient Record";
-        document.getElementById('patientForm').action = "/patients/" + patient.id; 
+        document.getElementById('patientForm').action = "/patients/" + (patient.id || patient.patient_id); 
         document.getElementById('methodContainer').innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
         document.getElementById('field_first_name').value = patient.first_name;
@@ -182,7 +192,7 @@
         document.getElementById('field_last_name').value = patient.last_name;
         document.getElementById('field_birthday').value = patient.birthday;
         
-        // Trigger age calculation so the display box updates immediately
+        // This triggers the calculateAge function to populate both the span and hidden input
         calculateAge(patient.birthday);
 
         document.getElementById('field_gender').value = patient.gender;
